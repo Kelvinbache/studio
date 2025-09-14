@@ -81,9 +81,11 @@ export default function AirdropDashboard() {
   };
 
   const resetEvents = () => {
-    const formData = new FormData();
-    formData.append('criteria', '');
-    formAction(formData);
+    startTransition(() => {
+      const formData = new FormData();
+      formData.append('criteria', '');
+      formAction(formData);
+    });
   }
 
   return (
