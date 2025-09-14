@@ -33,18 +33,31 @@ export async function filterEventsAction(
   const userCriteria = validatedFields.data.criteria;
 
   try {
+    // 1. Get all announcements from Binance first.
+    const binanceAnnouncementsJson = await getBinanceAnnouncements();
+    const allAnnouncements = JSON.parse(binanceAnnouncementsJson) as { id: string; title: string }[];
+
+    if (!Array.isArray(allAnnouncements)) {
+        console.error("Binance announcements is not an array:", allAnnouncements);
+        return { message: 'Could not retrieve events from Binance.', error: true };
+    }
+    
+    // 2. Get the filtered list of titles from the AI.
     const result = await personalizeAirdrops({
       userCriteria: userCriteria,
     });
-    
-    const filteredAirdropTitles = result.filteredAirdrops.split('|').map(t => t.trim().toLowerCase());
-    
-    const binanceAnnouncements = await getBinanceAnnouncements();
-    const allAnnouncements = JSON.parse(binanceAnnouncements);
-    
+
+    const filteredAirdropTitles = result.filteredAirdrops 
+        ? new Set(result.filteredAirdrops.split('|').map(t => t.trim().toLowerCase()))
+        : new Set();
+
+    // 3. Filter the full list based on AI results.
     const filteredEvents: AirdropEvent[] = allAnnouncements
-      .filter((ann: any) => filteredAirdropTitles.includes(ann.title.toLowerCase()))
-      .map((ann: any) => ({
+      .filter((ann) => {
+        if (userCriteria.length === 0) return true; // Show all if no criteria
+        return filteredAirdropTitles.has(ann.title.toLowerCase());
+      })
+      .map((ann) => ({
           id: ann.id,
           title: ann.title,
           description: 'Latest announcement from Binance.',
