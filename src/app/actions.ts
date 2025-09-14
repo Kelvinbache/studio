@@ -37,13 +37,13 @@ export async function filterEventsAction(
       userCriteria: userCriteria,
     });
     
-    const filteredAirdropsText = result.filteredAirdrops.toLowerCase();
+    const filteredAirdropTitles = result.filteredAirdrops.split('|').map(t => t.trim().toLowerCase());
     
     const binanceAnnouncements = await getBinanceAnnouncements();
     const allAnnouncements = JSON.parse(binanceAnnouncements);
     
     const filteredEvents: AirdropEvent[] = allAnnouncements
-      .filter((ann: any) => filteredAirdropsText.includes(ann.title.toLowerCase()))
+      .filter((ann: any) => filteredAirdropTitles.includes(ann.title.toLowerCase()))
       .map((ann: any) => ({
           id: ann.id,
           title: ann.title,

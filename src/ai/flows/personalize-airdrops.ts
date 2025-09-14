@@ -31,7 +31,7 @@ const PersonalizeAirdropsInputSchema = z.object({
 export type PersonalizeAirdropsInput = z.infer<typeof PersonalizeAirdropsInputSchema>;
 
 const PersonalizeAirdropsOutputSchema = z.object({
-  filteredAirdrops: z.string().describe('A list of airdrops and Binance events filtered based on the user criteria.'),
+  filteredAirdrops: z.string().describe('A pipe-separated list of airdrop titles that match the user criteria.'),
 });
 export type PersonalizeAirdropsOutput = z.infer<typeof PersonalizeAirdropsOutputSchema>;
 
@@ -49,7 +49,8 @@ const prompt = ai.definePrompt({
   You will use the getBinanceAirdropAnnouncements tool to get the latest airdrop announcements.
   Then, you will filter the list, only including airdrops and events that are relevant to the user based on their criteria.
   If the user criteria is empty, return all airdrop announcements you found.
-  Return the filtered list as a string.
+  
+  Return the filtered list as a string, with each announcement title separated by a pipe character (|).
 
 User Criteria:
 {{userCriteria}}`,
