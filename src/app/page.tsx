@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useActionState, useEffect } from 'react';
+import React, { useState, useActionState, useEffect, startTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -53,11 +53,13 @@ export default function AirdropDashboard() {
 
   useEffect(() => {
     if (initialLoad) {
-      // Trigger initial fetch without criteria
-      const formData = new FormData();
-      formData.append('criteria', '');
-      formAction(formData);
-      setInitialLoad(false);
+      startTransition(() => {
+        // Trigger initial fetch without criteria
+        const formData = new FormData();
+        formData.append('criteria', '');
+        formAction(formData);
+        setInitialLoad(false);
+      });
     }
   }, [initialLoad, formAction]);
 
