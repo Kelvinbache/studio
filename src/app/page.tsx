@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useTransition, useEffect } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import React, { useState, useActionState, useEffect } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,7 +49,7 @@ export default function AirdropDashboard() {
   const { toast } = useToast();
   const [initialLoad, setInitialLoad] = useState(true);
 
-  const [formState, formAction] = useFormState(filterEventsAction, { events: [] });
+  const [formState, formAction] = useActionState(filterEventsAction, { events: [] });
 
   useEffect(() => {
     if (initialLoad) {
@@ -59,7 +59,7 @@ export default function AirdropDashboard() {
       formAction(formData);
       setInitialLoad(false);
     }
-  }, [initialLoad]);
+  }, [initialLoad, formAction]);
 
   useEffect(() => {
     if (formState?.events) {
