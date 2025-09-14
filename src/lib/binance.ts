@@ -4,7 +4,12 @@
 // In a real-world application, you would want a more reliable method.
 const ANNOUNCEMENT_API_URL = 'https://www.binance.com/bapi/composite/v1/public/cms/article/catalog/list/query?catalogId=48&pageNo=1&pageSize=20&keyword=airdrop';
 
-export async function getBinanceAnnouncements() {
+type BinanceArticle = {
+    id: string;
+    title: string;
+};
+
+export async function getBinanceAnnouncements(): Promise<BinanceArticle[]> {
     try {
         const response = await fetch(ANNOUNCEMENT_API_URL, {
             headers: {
@@ -15,24 +20,24 @@ export async function getBinanceAnnouncements() {
 
         if (!response.ok) {
             console.error('Failed to fetch from Binance API', response.status, response.statusText);
-            return JSON.stringify([]);
+            return [];
         }
 
         const data = await response.json();
         
         if (data && data.data && Array.isArray(data.data.articles)) {
-             const articles = data.data.articles.map((article: any) => ({
+             const articles: BinanceArticle[] = data.data.articles.map((article: any) => ({
                 id: article.code,
                 title: article.title
              }));
-             return JSON.stringify(articles);
+             return articles;
         }
         
         console.warn('Binance API did not return articles in expected format.', data);
-        return JSON.stringify([]);
+        return [];
 
     } catch (error) {
         console.error('Error fetching Binance announcements:', error);
-        return JSON.stringify([]);
+        return [];
     }
 }

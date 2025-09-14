@@ -34,11 +34,10 @@ export async function filterEventsAction(
 
   try {
     // 1. Get all announcements from Binance first.
-    const binanceAnnouncementsJson = await getBinanceAnnouncements();
-    const allAnnouncements = JSON.parse(binanceAnnouncementsJson) as { id: string; title: string }[];
+    const allAnnouncements = await getBinanceAnnouncements();
 
     if (!Array.isArray(allAnnouncements)) {
-        console.error("Binance announcements is not an array:", allAnnouncements);
+        console.error("Binance announcements did not return an array:", allAnnouncements);
         return { message: 'Could not retrieve events from Binance.', error: true };
     }
     
@@ -46,7 +45,7 @@ export async function filterEventsAction(
     const result = await personalizeAirdrops({
       userCriteria: userCriteria,
     });
-
+    
     const filteredAirdropTitles = result.filteredAirdrops 
         ? new Set(result.filteredAirdrops.split('|').map(t => t.trim().toLowerCase()))
         : new Set();
@@ -54,14 +53,14 @@ export async function filterEventsAction(
     // 3. Filter the full list based on AI results.
     const filteredEvents: AirdropEvent[] = allAnnouncements
       .filter((ann) => {
-        if (userCriteria.length === 0) return true; // Show all if no criteria
-        return filteredAirdropTitles.has(ann.title.toLowerCase());
+        // If no criteria, show all. If criteria, check if title is in the AI-filtered set.
+        return userCriteria.length === 0 || filteredAirdropTitles.has(ann.title.toLowerCase());
       })
       .map((ann) => ({
           id: ann.id,
           title: ann.title,
           description: 'Latest announcement from Binance.',
-          longDescription: 'Latest announcement from Binance.',
+          longDescription: `Details for Binance announcement: ${ann.title}`,
           type: 'Binance Event',
           date: new Date().toISOString(),
           token: 'BNB',
@@ -76,7 +75,7 @@ export async function filterEventsAction(
     return { message: 'Events filtered successfully.', events: filteredEvents };
 
   } catch (e) {
-    console.error(e);
+    console.error('Error in filterEventsAction:', e);
     return { message: 'An error occurred while filtering events.', error: true };
   }
 }

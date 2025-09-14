@@ -17,10 +17,12 @@ const getBinanceAirdropAnnouncementsTool = ai.defineTool(
     name: 'getBinanceAirdropAnnouncements',
     description: 'Get the latest announcements from Binance, filtering for airdrops.',
     inputSchema: z.object({}),
-    outputSchema: z.string(),
+    outputSchema: z.any(),
   },
   async () => {
-    return getBinanceAnnouncements();
+    const articles = await getBinanceAnnouncements();
+    // Return a JSON string of the titles
+    return JSON.stringify(articles.map(a => a.title));
   }
 );
 
@@ -31,7 +33,7 @@ const PersonalizeAirdropsInputSchema = z.object({
 export type PersonalizeAirdropsInput = z.infer<typeof PersonalizeAirdropsInputSchema>;
 
 const PersonalizeAirdropsOutputSchema = z.object({
-  filteredAirdrops: z.string().describe('A pipe-separated list of airdrop titles that match the user criteria. If no announcements are found, return an empty string.'),
+  filteredAirdrops: z.string().describe('A pipe-separated list of airdrop titles that match the user criteria. If no announcements are found or match, return an empty string.'),
 });
 export type PersonalizeAirdropsOutput = z.infer<typeof PersonalizeAirdropsOutputSchema>;
 
@@ -46,13 +48,13 @@ const prompt = ai.definePrompt({
   tools: [getBinanceAirdropAnnouncementsTool],
   prompt: `You are an AI assistant specializing in filtering and prioritizing airdrops and Binance events based on user-defined criteria.
 
-  You will use the getBinanceAirdropAnnouncements tool to get the latest airdrop announcements.
-  If the tool returns no announcements, output an empty string for filteredAirdrops.
+  You will use the getBinanceAirdropAnnouncements tool to get a JSON array of the latest airdrop announcement titles.
+  The tool will return an empty array as a string '[]' if no announcements are found.
   
-  Then, you will filter the list, only including airdrops and events that are relevant to the user based on their criteria.
+  Then, you will filter this list, only including airdrops and events that are relevant to the user based on their criteria.
   If the user criteria is empty, return all airdrop announcement titles you found.
   
-  Return the filtered list as a string, with each announcement title separated by a pipe character (|).
+  Return the filtered list as a string, with each announcement title separated by a pipe character (|). If the filtered list is empty, return an empty string.
 
 User Criteria:
 {{userCriteria}}`,
