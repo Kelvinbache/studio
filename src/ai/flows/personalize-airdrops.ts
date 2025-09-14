@@ -10,9 +10,22 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import {getBinanceAnnouncements} from '@/lib/binance';
+
+const getBinanceAirdropAnnouncementsTool = ai.defineTool(
+  {
+    name: 'getBinanceAirdropAnnouncements',
+    description: 'Get the latest announcements from Binance, filtering for airdrops.',
+    inputSchema: z.object({}),
+    outputSchema: z.string(),
+  },
+  async () => {
+    return getBinanceAnnouncements();
+  }
+);
+
 
 const PersonalizeAirdropsInputSchema = z.object({
-  airdrops: z.string().describe('A list of airdrops and Binance events.'),
   userCriteria: z.string().describe('The user criteria for filtering airdrops (e.g., tokens held, trading volume, interests).'),
 });
 export type PersonalizeAirdropsInput = z.infer<typeof PersonalizeAirdropsInputSchema>;
@@ -30,14 +43,13 @@ const prompt = ai.definePrompt({
   name: 'personalizeAirdropsPrompt',
   input: {schema: PersonalizeAirdropsInputSchema},
   output: {schema: PersonalizeAirdropsOutputSchema},
+  tools: [getBinanceAirdropAnnouncementsTool],
   prompt: `You are an AI assistant specializing in filtering and prioritizing airdrops and Binance events based on user-defined criteria.
 
-  You will receive a list of airdrops and events, along with user criteria.
-  Your goal is to filter the list, only including airdrops and events that are relevant to the user based on their criteria.
+  You will use the getBinanceAirdropAnnouncements tool to get the latest airdrop announcements.
+  Then, you will filter the list, only including airdrops and events that are relevant to the user based on their criteria.
+  If the user criteria is empty, return all airdrop announcements you found.
   Return the filtered list as a string.
-
-Airdrops and Events:
-{{airdrops}}
 
 User Criteria:
 {{userCriteria}}`,

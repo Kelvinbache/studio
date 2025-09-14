@@ -4,9 +4,10 @@ import { personalizeAirdrops } from '@/ai/flows/personalize-airdrops';
 import { AIRDROP_EVENTS } from '@/lib/data';
 import type { AirdropEvent } from '@/lib/types';
 import { z } from 'zod';
+import { getBinanceAnnouncements } from '@/lib/binance';
 
 const FilterSchema = z.object({
-  criteria: z.string().min(10, 'Please provide more detailed criteria.'),
+  criteria: z.string(),
 });
 
 interface FilterState {
@@ -25,7 +26,7 @@ export async function filterEventsAction(
 
   if (!validatedFields.success) {
     return {
-      message: validatedFields.error.flatten().fieldErrors.criteria?.[0],
+      message: "Invalid criteria",
       error: true,
     };
   }
@@ -33,20 +34,29 @@ export async function filterEventsAction(
   const userCriteria = validatedFields.data.criteria;
 
   try {
-    const airdropsAsString = AIRDROP_EVENTS.map(
-      (e) => `Title: ${e.title}, Description: ${e.description}, Category: ${e.category}`
-    ).join('\n');
-
     const result = await personalizeAirdrops({
-      airdrops: airdropsAsString,
       userCriteria: userCriteria,
     });
     
     const filteredAirdropsText = result.filteredAirdrops.toLowerCase();
 
-    const filteredEvents = AIRDROP_EVENTS.filter(event => 
-      filteredAirdropsText.includes(event.title.toLowerCase())
-    );
+    const binanceAnnouncements = await getBinanceAnnouncements();
+    const allAnnouncements = JSON.parse(binanceAnnouncements);
+    
+    const filteredEvents: AirdropEvent[] = allAnnouncements.filter((ann: any) => 
+      filteredAirdropsText.includes(ann.title.toLowerCase())
+    ).map((ann: any) => ({
+        id: ann.id,
+        title: ann.title,
+        description: 'Latest announcement from Binance.',
+        longDescription: 'Latest announcement from Binance.',
+        type: 'Binance Event',
+        date: new Date().toISOString(),
+        token: 'BNB',
+        tokenImage: 'https://picsum.photos/seed/106/100/100',
+        category: 'Launchpad'
+    }));
+
 
     if (filteredEvents.length === 0 && userCriteria.length > 0) {
         return { message: 'No events match your criteria. Try being less specific.', events: [] };

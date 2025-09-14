@@ -19,7 +19,6 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Bell, Bot, Home, LoaderCircle, User, AlertCircle } from 'lucide-react';
-import { AIRDROP_EVENTS } from '@/lib/data';
 import type { AirdropEvent } from '@/lib/types';
 import { EventCard } from '@/components/EventCard';
 import { EventDetailsModal } from '@/components/EventDetailsModal';
@@ -44,20 +43,31 @@ function FilterButton() {
 }
 
 export default function AirdropDashboard() {
-  const [events, setEvents] = useState<AirdropEvent[]>(AIRDROP_EVENTS);
+  const [events, setEvents] = useState<AirdropEvent[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<AirdropEvent | null>(null);
   const [isProfileOpen, setProfileOpen] = useState(false);
   const { toast } = useToast();
+  const [initialLoad, setInitialLoad] = useState(true);
 
-  const [formState, formAction] = useFormState(filterEventsAction, { events: AIRDROP_EVENTS });
+  const [formState, formAction] = useFormState(filterEventsAction, { events: [] });
+
+  useEffect(() => {
+    if (initialLoad) {
+      // Trigger initial fetch without criteria
+      const formData = new FormData();
+      formData.append('criteria', '');
+      formAction(formData);
+      setInitialLoad(false);
+    }
+  }, [initialLoad]);
 
   useEffect(() => {
     if (formState?.events) {
       setEvents(formState.events);
     }
-    if (formState?.message) {
+    if (formState?.message && formState.message !== 'Events filtered successfully.') {
       toast({
-        title: formState.error ? 'Error' : 'Success',
+        title: formState.error ? 'Error' : 'Info',
         description: formState.message,
         variant: formState.error ? 'destructive' : 'default',
       });
@@ -67,6 +77,12 @@ export default function AirdropDashboard() {
   const handleViewDetails = (event: AirdropEvent) => {
     setSelectedEvent(event);
   };
+
+  const resetEvents = () => {
+    const formData = new FormData();
+    formData.append('criteria', '');
+    formAction(formData);
+  }
 
   return (
     <SidebarProvider>
@@ -116,7 +132,7 @@ export default function AirdropDashboard() {
                 AI-Powered Filter
               </CardTitle>
               <CardDescription>
-                Describe your crypto profile to find the most relevant events.
+                Describe your crypto profile to find the most relevant events from Binance.
                 Mention your held tokens, interests (DeFi, NFTs, Gaming), or
                 trading volume.
               </CardDescription>
@@ -154,7 +170,7 @@ export default function AirdropDashboard() {
              <div className="text-center py-16 text-muted-foreground">
                 <p className="font-semibold">No events found</p>
                 <p className="text-sm">Try adjusting your filter criteria or reset to see all events.</p>
-                <Button variant="outline" className="mt-4" onClick={() => setEvents(AIRDROP_EVENTS)}>
+                <Button variant="outline" className="mt-4" onClick={resetEvents}>
                     Reset Filters
                 </Button>
             </div>
