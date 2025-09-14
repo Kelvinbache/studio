@@ -4,8 +4,6 @@ import React, { useState, useActionState, useEffect, startTransition } from 'rea
 import { useFormStatus } from 'react-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/textarea';
 import {
   SidebarProvider,
   Sidebar,
@@ -18,7 +16,7 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { Bell, Bot, Home, LoaderCircle, User, AlertCircle } from 'lucide-react';
+import { Bell, Home, LoaderCircle, User, AlertCircle } from 'lucide-react';
 import type { AirdropEvent } from '@/lib/types';
 import { EventCard } from '@/components/EventCard';
 import { EventDetailsModal } from '@/components/EventDetailsModal';
@@ -28,16 +26,15 @@ import { filterEventsAction } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-function FilterButton() {
+function LoadButton() {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} className="w-full">
       {pending ? (
         <LoaderCircle className="animate-spin" />
       ) : (
-        <Bot className="mr-2 h-4 w-4" />
+        <>Refresh Events</>
       )}
-      Personalize Feed
     </Button>
   );
 }
@@ -47,21 +44,15 @@ export default function AirdropDashboard() {
   const [selectedEvent, setSelectedEvent] = useState<AirdropEvent | null>(null);
   const [isProfileOpen, setProfileOpen] = useState(false);
   const { toast } = useToast();
-  const [initialLoad, setInitialLoad] = useState(true);
-
+  
   const [formState, formAction] = useActionState(filterEventsAction, { events: [] });
 
   useEffect(() => {
-    if (initialLoad) {
-      startTransition(() => {
-        // Trigger initial fetch without criteria
-        const formData = new FormData();
-        formData.append('criteria', '');
-        formAction(formData);
-        setInitialLoad(false);
-      });
-    }
-  }, [initialLoad, formAction]);
+    // Initial load
+    startTransition(() => {
+        formAction(new FormData());
+    });
+  }, [formAction]);
 
   useEffect(() => {
     if (formState?.events) {
@@ -79,12 +70,10 @@ export default function AirdropDashboard() {
   const handleViewDetails = (event: AirdropEvent) => {
     setSelectedEvent(event);
   };
-
-  const resetEvents = () => {
+  
+  const refreshEvents = () => {
     startTransition(() => {
-      const formData = new FormData();
-      formData.append('criteria', '');
-      formAction(formData);
+        formAction(new FormData());
     });
   }
 
@@ -123,42 +112,22 @@ export default function AirdropDashboard() {
       <SidebarInset>
         <main className="min-h-svh p-4 sm:p-6 lg:p-8">
           <header className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-bold">Events Dashboard</h1>
-            <div className="md:hidden">
-              <SidebarTrigger />
+            <h1 className="text-2xl font-bold">Airdrop Announcements</h1>
+            <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={refreshEvents}>Refresh</Button>
+                <div className="md:hidden">
+                    <SidebarTrigger />
+                </div>
             </div>
           </header>
-
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bot />
-                AI-Powered Filter
-              </CardTitle>
-              <CardDescription>
-                Describe your crypto profile to find the most relevant events from Binance.
-                Mention your held tokens, interests (DeFi, NFTs, Gaming), or
-                trading volume.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form action={formAction} className="space-y-4">
-                <Textarea
-                  name="criteria"
-                  placeholder="e.g., 'I hold ETH and BTC, mostly interested in DeFi and infrastructure airdrops. My trading volume is high.'"
-                  className="min-h-[100px]"
-                />
-                 {formState?.error && formState.message && (
-                  <Alert variant="destructive" className="mt-2">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Error</AlertTitle>
-                    <AlertDescription>{formState.message}</AlertDescription>
-                  </Alert>
-                )}
-                <FilterButton />
-              </form>
-            </CardContent>
-          </Card>
+          
+          {formState?.error && formState.message && (
+            <Alert variant="destructive" className="mb-6">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>{formState.message}</AlertDescription>
+            </Alert>
+          )}
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             {events.map((event) => (
@@ -170,12 +139,12 @@ export default function AirdropDashboard() {
             ))}
           </div>
 
-          {events.length === 0 && (
+          {events.length === 0 && !formState.error && (
              <div className="text-center py-16 text-muted-foreground">
-                <p className="font-semibold">No events found</p>
-                <p className="text-sm">Try adjusting your filter criteria or reset to see all events.</p>
-                <Button variant="outline" className="mt-4" onClick={resetEvents}>
-                    Reset Filters
+                <p className="font-semibold">No airdrop events found</p>
+                <p className="text-sm">We couldn't find any recent airdrop announcements from Binance.</p>
+                <Button variant="outline" className="mt-4" onClick={refreshEvents}>
+                    Try Again
                 </Button>
             </div>
           )}
