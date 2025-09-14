@@ -9,7 +9,8 @@ export async function getBinanceAnnouncements() {
         const response = await fetch(ANNOUNCEMENT_API_URL, {
             headers: {
                 'Content-Type': 'application/json',
-            }
+            },
+            next: { revalidate: 3600 } // Cache for 1 hour
         });
 
         if (!response.ok) {
@@ -19,7 +20,7 @@ export async function getBinanceAnnouncements() {
 
         const data = await response.json();
         
-        if (data && data.data && data.data.articles) {
+        if (data && data.data && Array.isArray(data.data.articles)) {
              const articles = data.data.articles.map((article: any) => ({
                 id: article.code,
                 title: article.title
@@ -27,6 +28,7 @@ export async function getBinanceAnnouncements() {
              return JSON.stringify(articles);
         }
         
+        console.warn('Binance API did not return articles in expected format.', data);
         return JSON.stringify([]);
 
     } catch (error) {
